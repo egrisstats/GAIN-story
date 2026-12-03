@@ -1,6 +1,6 @@
 # Publishes the story to GitHub Pages on every push to main.
 # Only the page and the files it loads go online; review/, pipeline/ and the full-size covers stay out.
-# During GAIN 2026 collection it also runs every 15 minutes to refresh the submissions tracker
+# From November to January it also runs every 30 minutes to refresh the submissions tracker
 # (dashboard/) from Kobo. The Kobo data is written into the published site only, never committed.
 name: Publish the story
 
@@ -9,7 +9,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "*/15 * 3-24 11 *"   # GAIN 2026 tracker refresh, 3–24 November (UTC)
+    - cron: "*/30 * * 11,12,1 *"   # GAIN 2026 tracker refresh from Kobo, every 30 minutes, November to January (UTC): collection, then the Secretariat's review
 
 permissions:
   contents: read

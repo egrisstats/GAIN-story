@@ -47,6 +47,9 @@ The feed is one row per **example** (CSV, or JSON as an array of the same object
 | `recommendations` | `IRRS;IRIS`, `IROSS`, `Used, undetermined`, `Not used`, `Don't know` | Two or more codes count as mixed use; "undetermined" means used, which one not said |
 | `data_source` | `Survey;Administrative data` | `;`-separated |
 | `population_groups` | `Refugees;IDPs` | `;`-separated |
+| `phase` | `Completed` | Phase of implementation (PRO06) |
+| `coverage` | `The national population, including displaced people` | Whether the example covers only displaced people or the whole population (PRO08C) |
+| `description` | | The respondent's description (PRO13), cleaned: email addresses, phone numbers and web addresses removed, cut to 600 characters. Published since 3 December 2026 |
 | `region` | *(optional)* | Filled from the country when empty |
 
 Kobo-style names (`_submission_time`, `_uuid`) are also understood.
@@ -67,8 +70,8 @@ Kobo-style names (`_submission_time`, `_uuid`) are also understood.
    Select answers come out as their labels (read from the form), so country names and IRRS/IRIS/IROSS
    match what the page expects. Submissions marked "Not approved" in Kobo (e.g. tests) are skipped.
 
-**Keeping it live.** The publish workflow (`.github/workflows/pages.yml`) runs every 15 minutes from 3 to
-24 November, runs the script with the `KOBO_TOKEN` repository secret and puts the fresh file straight into
+**Keeping it live.** The publish workflow (`.github/workflows/pages.yml`) runs every 30 minutes from November to
+January (collection, then the Secretariat's review), runs the script with the `KOBO_TOKEN` repository secret and puts the fresh file straight into
 the published site. The Kobo data is never committed (`dashboard/data/gain2026.csv` is in `.gitignore`).
 The page re-reads it every 5 minutes, so a new response shows within about 20 minutes. Until the secret
 and `kobo_config.json` are in place, the step skips and the page shows demo data.

@@ -16,8 +16,9 @@ To fill in kobo_config.json, list the form's questions (names, types, labels; ne
 
 For a dry run without Kobo, KOBO_FILES=<dir> reads <dir>/asset.json and <dir>/data.json instead.
 
-Personal data: the output is published on a public page, so only the nine columns below ever leave
-Kobo. Nothing about the person who filled in the form is read: no respondent name, email, phone,
+Personal data: the output is published on a public page, so only the columns below ever leave
+Kobo. Since 3 December 2026 that includes each example's description (PRO13), cleaned: email
+addresses, phone numbers and web addresses are removed and long texts are cut to 600 characters. Nothing about the person who filled in the form is read: no respondent name, email, phone,
 position, Kobo username (_submitted_by), device id or location. The response id is a one-way hash of
 the Kobo id, and email addresses and phone numbers typed into a title are blanked out.
 """
@@ -43,8 +44,9 @@ OUT = HERE / "data" / "gain2026.csv"
 PERSONAL = re.compile(r"(^|_)(name_?resp|respondent|focal|contact|e?mail|phone|tel|mobile|whatsapp|position|job_?title|first_?name|last_?name|surname|full_?name)(_|$)", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PHONE = re.compile(r"\+?\d[\d ()./-]{7,}\d")
+URL = re.compile(r"(https?://|www\.)\S+", re.I)
 COLUMNS = ["response_id", "submitted_at", "kind", "country", "organisation", "lead", "title",
-           "recommendations", "data_source", "population_groups", "phase", "survey", "reported_before", "possible_duplicate",
+           "recommendations", "data_source", "population_groups", "phase", "coverage", "description", "survey", "reported_before", "possible_duplicate",
            "repeat_reason", "repeat_caveat", "repeat_suggested", "repeat_checked", "scope_hint", "scope_reason"]
 
 
@@ -151,6 +153,15 @@ def scrub(text):
     return PHONE.sub(lambda m: "[phone removed]" if sum(c.isdigit() for c in m.group()) >= 9 else m.group(), text)
 
 
+def clean_description(t, limit=600):
+    """a description for the public page: no emails, phone numbers or web addresses, one paragraph, at most `limit` characters"""
+    t = URL.sub("[link removed]", scrub(t or ""))
+    t = re.sub(r"\s+", " ", t).strip()
+    if len(t) > limit:
+        t = t[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:") + " …"
+    return t
+
+
 def tidy_title(t):
     """a title typed as Words+Joined+By+Plus (copied from a URL) reads as words"""
     return t.replace("+", " ") if t and " " not in t and "+" in t else t
@@ -212,6 +223,7 @@ def main():
     if bad:
         sys.exit(f"Refusing: these questions look like respondent details and would go public: {sorted(bad)}")
     out, n_sub, main_labels = [], 0, None
+    seen = {}  # per survey: submissions read, and skipped as "Not approved" in Kobo
     private = {}  # description and partners per example, for the scope hint only: read here, never written out
     for asset, subs, survey in forms():
         bad = mapped & blocked_questions(asset)
@@ -237,8 +249,11 @@ def main():
                     break
             return ";".join(dict.fromkeys(x for v in vals for x in v.split(";") if x))
 
+        tally = seen.setdefault(survey or "GAIN 2026", {"read": 0, "not_approved": 0})
         for s in subs:
+            tally["read"] += 1
             if (s.get("_validation_status") or {}).get("uid") in skip:
+                tally["not_approved"] += 1
                 continue
             n_sub += 1
             t = s.get("_submission_time") or s.get("end") or ""
@@ -272,7 +287,9 @@ def main():
                             "recommendations": text([ex], "recommendations"),
                             "data_source": text([ex], "data_source"),
                             "population_groups": text([ex], "population_groups"),
-                            "phase": text([ex], "phase") if "phase" in F else ""})
+                            "phase": text([ex], "phase") if "phase" in F else "",
+                            "coverage": text([ex], "coverage") if "coverage" in F else "",
+                            "description": clean_description(text([ex], "description")) if "description" in F else ""})
     private = {id(out[i]): t for i, t in private.items()}
     out.sort(key=lambda r: r["submitted_at"])
     # hints for checking: looks like an example from GAIN 2023-2025, or one another 2026 response gave
@@ -298,7 +315,9 @@ def main():
     import datetime as _dt
     (OUT.parent / "gain2026_meta.json").write_text(json.dumps({
         "pulled_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "responses": n_sub, "examples": n_ex}), encoding="utf-8")
+        "responses": n_sub, "examples": n_ex, "by_survey": seen}), encoding="utf-8")
+    for k, v in seen.items():
+        print(f"{k}: {v['read']} submissions in Kobo, {v['not_approved']} skipped as Not approved")
     print(f"{n_ex} examples from {n_sub} responses -> {OUT.relative_to(HERE.parent)}")
 
 

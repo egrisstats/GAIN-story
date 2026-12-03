@@ -240,6 +240,16 @@ tr.esc td { background: color-mix(in srgb, var(--escwa) 7%, transparent); }
 .tag.esc { background: color-mix(in srgb, var(--escwa) 16%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--escwa) 55%, transparent); }
 .tag { display: inline-block; border-radius: var(--r-s); padding: 1px 6px; font-size: var(--fs-s); margin: 1px 2px 1px 0; background: var(--chip); color: var(--ink-2); white-space: nowrap; }
 .tag .sw { width: 7px; height: 7px; margin-right: 4px; }
+.ex-title { font-weight: 500; color: var(--ink); }
+.ex-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 4px; }
+.ex-k { font: 500 var(--fs-xs)/1 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0 2px 0 6px; }
+.ex-k:first-child { margin-left: 0; }
+.tag.pop { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2); }
+.tag.src { background: var(--chip); }
+.ex-desc { margin-top: 4px; font-size: var(--fs-s); color: var(--ink-2); }
+.ex-desc summary { cursor: pointer; color: var(--inst); font-size: var(--fs-s); }
+.ex-desc summary:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+.ex-desc p { margin: 4px 0 0; line-height: 1.5; max-width: 72ch; white-space: normal; }
 input[type=search] { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-m); padding: 6px 10px; font-size: var(--fs-m); width: 220px; max-width: 100%; }
 footer { color: var(--ink-3); font-size: var(--fs-m); margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 footer a { color: var(--ink-2); }
@@ -478,7 +488,7 @@ footer a { color: var(--ink-2); }
         <button class="btn" type="button" id="alignBtn" aria-pressed="false" title="Examples where the respondent said No or Don’t know to the recommendations, and what the Secretariat’s review decided">Answers to review</button>
         <button class="btn" type="button" id="flagBtn" aria-pressed="false" title="Examples that look like another 2026 example, or like one reported in GAIN 2023 to 2025">↺ Possible duplicates</button>
         <button class="btn" type="button" id="scopeBtn" aria-pressed="false" title="Institution-led examples that read as an organisation’s own operational data, with no statistics office or government named">⚑ May not be sufficient for GAIN</button>
-        <input type="search" id="q" placeholder="Search country, organisation, title" aria-label="Search examples">
+        <input type="search" id="q" placeholder="Search country, organisation, title, description" aria-label="Search examples">
       </div>
     </div>
     <div class="tbl-wrap"><table>
@@ -625,7 +635,8 @@ footer a { color: var(--ink-2); }
         org: get(o, ['organisation', 'organization', 'institution']), lead: lead,
         title: get(o, ['title', 'example_title']), review: review, before: get(o, ['reported_before']), dup: get(o, ['possible_duplicate']), why: get(o, ['repeat_reason']), caveat: get(o, ['repeat_caveat']), suggested: get(o, ['repeat_suggested']), phase: get(o, ['phase']), checked: get(o, ['repeat_checked']), rec: rec, codes: codes, recTxt: recTxt,
         survey: String(get(o, ['survey']) || '').trim(), scope: get(o, ['scope_hint']), scopeWhy: get(o, ['scope_reason']),
-        src: splitList(get(o, ['data_source', 'data_sources'])), pop: splitList(get(o, ['population_groups', 'populations']))
+        src: splitList(get(o, ['data_source', 'data_sources'])), pop: splitList(get(o, ['population_groups', 'populations'])),
+        cov: String(get(o, ['coverage']) || '').trim(), desc: String(get(o, ['description']) || '').trim()
       };
     }).filter(function (d) { return !isNaN(d.t); }).sort(function (a, b) { return a.t - b.t; });
   }
@@ -1483,7 +1494,7 @@ footer a { color: var(--ink-2); }
   function renderFeed() {
     var q = S.q.toLowerCase();
     var all = current(), nFlag = all.filter(flagged).length, nOpen = all.filter(function (d) { return flagged(d) && !reviewOf(d); }).length;
-    var rows = all.filter(function (d) { return (!q || (d.country + ' ' + d.org + ' ' + d.title).toLowerCase().indexOf(q) >= 0) && (!S.flagOnly || flagged(d) || reviewOf(d)) && (!S.alignOnly || d.review) && (!S.scopeOnly || d.scope); }).slice().reverse();
+    var rows = all.filter(function (d) { return (!q || (d.country + ' ' + d.org + ' ' + d.title + ' ' + d.desc + ' ' + d.pop.join(' ') + ' ' + d.src.join(' ')).toLowerCase().indexOf(q) >= 0) && (!S.flagOnly || flagged(d) || reviewOf(d)) && (!S.alignOnly || d.review) && (!S.scopeOnly || d.scope); }).slice().reverse();
     var dayAgo = new Date(+S.asOf - 864e5);
     var fb = document.getElementById('flagBtn'); var nNow = all.filter(function (d) { return d.dup; }).length, nPast = all.filter(function (d) { return d.before; }).length;
     fb.textContent = '↺ Possible duplicates: ' + nFlag + (nFlag ? ' (' + nNow + ' in 2026 · ' + nPast + ' with earlier years)' : ''); fb.setAttribute('aria-pressed', !!S.flagOnly);
@@ -1498,8 +1509,19 @@ footer a { color: var(--ink-2); }
       var recTags = d.codes.length ? d.codes.map(function (c) { return '<span class="tag"><i class="sw" style="background:' + (RECBY[c] ? RECBY[c].color : rec.color) + '"></i>' + c + '</span>'; }).join('')
         : '<span class="tag"><i class="sw" style="background:' + rec.color + '"></i>' + esc(d.recTxt || 'Not reported') + '</span>';
       return '<tr class="' + (d.t > dayAgo ? 'new' : '') + (d.survey ? ' esc' : '') + (d.scope ? ' scope' : '') + '"><td>' + fmtTime(d.t) + '</td><td>' + esc(d.country || 'Regional / global') + '</td><td>' + esc(d.org) +
-        '</td><td><span class="tag"><i style="background:' + LEAD[d.lead].color + '"></i>' + LEAD[d.lead].name + '</span></td><td>' + recTags + '</td><td>' + esc(d.title) + (d.survey ? ' <span class="tag esc" title="Submitted through the ' + esc(d.survey) + ' survey (GAIN 2026 with the regional module)">' + esc(d.survey) + '</span>' : '') + flagTags(d) + alignTag(d) + scopeTag(d) + '</td></tr>';
+        '</td><td><span class="tag"><i style="background:' + LEAD[d.lead].color + '"></i>' + LEAD[d.lead].name + '</span></td><td>' + recTags + '</td><td>' + '<div class="ex-title">' + esc(d.title) + '</div>' + (d.survey ? ' <span class="tag esc" title="Submitted through the ' + esc(d.survey) + ' survey (GAIN 2026 with the regional module)">' + esc(d.survey) + '</span>' : '') + flagTags(d) + alignTag(d) + scopeTag(d) + '' + exDetails(d) + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="empty">No examples match your search or filters. Use Reset filters to see them all.</td></tr>';
+  }
+
+  // what the example is, from the main GAIN questions: who it covers, the sources, its phase and coverage, and the description
+  function exDetails(d) {
+    var chips = function (list, cls) { return list.map(function (x) { return '<span class="tag ' + cls + '">' + esc(x) + '</span>'; }).join(''); };
+    var h = '';
+    if (d.pop.length || d.src.length) h += '<div class="ex-meta">' + (d.pop.length ? '<span class="ex-k">Who</span>' + chips(d.pop, 'pop') : '') + (d.src.length ? '<span class="ex-k">Sources</span>' + chips(d.src, 'src') : '') + '</div>';
+    var facts = [d.phase ? 'Phase: ' + esc(d.phase) : '', d.cov ? 'Coverage: ' + esc(d.cov) : ''].filter(Boolean);
+    if (facts.length) h += '<div class="why">' + facts.join(' · ') + '</div>';
+    if (d.desc) h += '<details class="ex-desc"><summary>Description</summary><p>' + esc(d.desc) + '</p></details>';
+    return h;
   }
 
   // hints from the Kobo pull (tools/repeats.py), and the team's decisions on them (data/repeat_review.csv)

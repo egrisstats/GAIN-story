@@ -1,5 +1,5 @@
 {
-  "_note": "GAIN 2026 form 'Global Annual Inclusion Survey 2026' on UNHCR Kobo. Question names are the 'name' column of the XLSForm. The API token is never stored here: it comes from the KOBO_TOKEN secret. Nothing in the FOC section (focal points: names, positions, emails) is ever read.",
+  "_note": "GAIN 2026 form 'Global Annual Inclusion Survey 2026' on UNHCR Kobo. Question names are the 'name' column of the XLSForm. The API token is never stored here: it comes from the KOBO_TOKEN secret. Nothing in the FOC section (focal points: names, positions, emails) is ever read. Descriptions (PRO13) are published on the tracker, cleaned: emails, phone numbers and web addresses removed, shortened to 600 characters (decision of 3 December 2026).",
   "server": "https://kobo.unhcr.org",
   "asset_uid": "aV7FR8eJgE6AssQUMxKwDZ",
   "blocked_groups": [
@@ -29,6 +29,12 @@
     ],
     "phase": [
       "PRO06"
+    ],
+    "description": [
+      "PRO13"
+    ],
+    "coverage": [
+      "PRO08C"
     ]
   },
   "combine": [
