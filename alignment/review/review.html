@@ -243,6 +243,29 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
 .why textarea { min-height: 170px; font-size: var(--fs-s); line-height: 1.5; }
 .overp { padding: 16px; }
 .tblwrap { overflow-x: auto; }
+/* All decisions */
+.allchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.allchip { font: 500 var(--fs-s) var(--sans); color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; min-height: 34px; }
+.allchip b { font-size: var(--fs-m, 14px); color: var(--ink); margin-right: 2px; }
+.allchip.on { border-color: var(--ink-2); box-shadow: inset 0 -2px 0 var(--ink-2); }
+.allchip:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.allbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 10px; font-size: var(--fs-s); color: var(--ink-3); }
+.allbar select, .allbar input { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-s); padding: 6px 8px; min-height: 34px; margin-left: 6px; }
+.allbar input { flex: 1; min-width: 220px; margin-left: 0; }
+.alltable { width: 100%; border-collapse: collapse; font-size: var(--fs-s); min-width: 1100px; }
+.alltable th { text-align: left; font: 600 var(--fs-xs) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); padding: 8px; border-bottom: 2px solid var(--line); }
+.alltable td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; color: var(--ink-2); }
+.alltable td .sub { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 2px; }
+.alltable .allnote { max-width: 340px; font-size: var(--fs-xs); line-height: 1.45; }
+.linkbtn { font: 600 var(--fs-s) var(--sans); color: var(--ink); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.fu { display: inline-block; font: 600 var(--fs-xs) var(--sans); border-radius: var(--r-s); padding: 2px 7px; white-space: nowrap; background: var(--panel-2); color: var(--ink-2); }
+.fu-email, .allchip.fu-email b { color: var(--outreach); }
+.fu-objection, .allchip.fu-objection b { color: var(--no); }
+.fu-validity, .allchip.fu-validity b { color: var(--aligned); }
+.fu-parked, .fu-open, .allchip.fu-parked b, .allchip.fu-open b { color: var(--dk); }
+.fu-emailed, .allchip.fu-emailed b { color: var(--edit); }
+.fu-none { color: var(--ink-3); }
 .otbl { width: 100%; border-collapse: collapse; font-size: var(--fs-s); min-width: 1100px; }
 .otbl th { text-align: left; font: 600 var(--fs-xs) var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); padding: 8px; border-bottom: 2px solid var(--line); vertical-align: bottom; background: var(--panel); position: sticky; top: 0; }
 .otbl td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
@@ -333,6 +356,7 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
       <button role="tab" id="tab-over" aria-selected="false" data-view="over">Overview</button>
       <button role="tab" id="tab-mails" aria-selected="false" data-view="mails">Emails to send</button>
       <button role="tab" id="tab-sum" aria-selected="false" data-view="sum">Results</button>
+      <button role="tab" id="tab-all" aria-selected="false" data-view="all">All decisions</button>
     </nav>
   </div>
 </header>
@@ -396,6 +420,20 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
     <div class="figs" id="figs"></div>
     <div class="panel" style="margin-top:14px"><div id="sumflow"></div></div>
   </section>
+
+  <section id="view-all" hidden>
+    <details class="how" data-how="all" open><summary>How to use this page</summary><ol><li>Every example in the review, with the decision saved for it, newest decisions first.</li><li>The follow-up column says what is still to do: an email to send, a check of whether the example is valid, or a decision still to make.</li><li>Filter by follow-up or decision, search, or download the list as a spreadsheet.</li></ol></details>
+    <div class="allchips" id="allchips"></div>
+    <div class="panel" style="margin-top:12px">
+      <div class="allbar">
+        <label>Follow-up <select id="allFu"><option value="">All</option></select></label>
+        <label>Decision <select id="allOut"><option value="">All</option></select></label>
+        <input type="search" id="allQ" placeholder="Search country, organisation, title, note" aria-label="Search decisions">
+        <button type="button" class="btn" id="allCsv">Download as CSV</button>
+      </div>
+      <div class="tblwrap" id="alltbl"></div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -424,6 +462,9 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
   var ANS = { no: 'Said: not used', dk: 'Said: don’t know' };
   var S = { spec: null, queue: {}, dec: {}, meta: null, sel: null, view: 'queue', filter: 'open', draft: null, db: null, user: null, me: null, names: {}, readOnly: false, loaded: false, decLoaded: false, peerTag: null, peerAll: false, step: 1, onePage: false };
   try { S.onePage = !!localStorage.getItem('gainReviewOnePage'); } catch (x) {}
+  // #decisions opens the list of all decisions (a link to share)
+  if (/^#(decisions|all)$/.test(location.hash)) S.view = 'all';
+  window.addEventListener('hashchange', function () { if (/^#(decisions|all)$/.test(location.hash)) { S.view = 'all'; render(); } });
   function guided() { return !!window.PUBLIC_PAGE && !S.onePage; }
   var $ = function (id) { return document.getElementById(id); };
   document.querySelectorAll('details.how').forEach(function (d) {
@@ -619,13 +660,27 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
   $('tube').addEventListener('keydown', function (e) { var d = e.target.closest('g.dot'); if (d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(d.getAttribute('data-k'), { scroll: true }); } });
 
   // ---------- rendering ----------
+  // an example resubmitted in Kobo gets a new response id, so its saved decision sits under the old key:
+  // find it again by the title start and use it for the new key too (test saves, keys starting TEST, are ignored)
+  function relink() {
+    var norm = function (t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 40); };
+    var spare = Object.keys(S.dec).filter(function (k) { return !S.queue[k] && !/^TEST/i.test(k) && !S.dec[k]._alias; });
+    Object.keys(S.queue).forEach(function (k) {
+      if (S.dec[k]) return;
+      var q = S.queue[k], m = spare.filter(function (x) { return norm(S.dec[x].title_start) === norm(q.title_start || q.title); })[0];
+      if (m) { S.dec[k] = Object.assign({}, S.dec[m], { _moved: m }); spare.splice(spare.indexOf(m), 1); }
+    });
+  }
   function render() {
+    relink();
     renderStatus();
-    ['queue', 'over', 'mails', 'sum'].forEach(function (v) { $('view-' + v).hidden = S.view !== v; });
+    ['queue', 'over', 'mails', 'sum', 'all'].forEach(function (v) { $('view-' + v).hidden = S.view !== v; });
+    document.querySelectorAll('[role=tab]').forEach(function (t) { if (t.dataset.view) t.setAttribute('aria-selected', t.dataset.view === S.view); });
     if (S.view === 'over') renderOver();
     if (S.view === 'queue') { var gr = document.querySelector('#view-queue .grid'); if (gr) gr.classList.toggle('solo', guided() && !!S.sel && !!S.queue[S.sel]); renderTube(); renderQueue(); renderDetail(); }
     if (S.view === 'mails') renderMails();
     if (S.view === 'sum') renderSum();
+    if (S.view === 'all') renderAll();
     // the one-page layout opens the first example by itself, once; the guided layout starts from the list
     if (!S.sel && !S.autoDone && !guided() && S.view === 'queue' && S.loaded && S.decLoaded && S.spec) {
       S.autoDone = true;
@@ -1051,10 +1106,88 @@ textarea { width: 100%; min-height: 60px; background: var(--panel); border: 1px 
       : '<div class="empty"><b>Nothing in the review yet.</b><span>Examples that said No or Don’t know appear here once the queue is loaded.</span></div>';
   }
 
+  // ---------- all decisions: every example in the review, its decision and what is still to follow up ----------
+  // A decision is keyed by response id + title start; when an example was resubmitted (new response id) its
+  // decision is found again by the title start. Test saves (keys starting with TEST) are left out.
+  var FU = {
+    objection: ['Objection to answer', 1], email: ['Email to send', 2], validity: ['Check if valid', 3],
+    parked: ['Still to decide · parked', 4], open: ['Still to decide · no decision', 5], emailed: ['Emailed', 6], none: ['No follow-up', 7]
+  };
+  function decisionRows() {
+    var ks = keys(), used = {}, norm = function (t) { return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 40); };
+    ks.forEach(function (k) { if (S.dec[k]) used[k] = 1; });
+    var spare = Object.keys(S.dec).filter(function (k) { return !S.queue[k] && !/^TEST/i.test(k); });
+    return ks.map(function (k) {
+      var q = S.queue[k], d = S.dec[k], moved = !!(d && d._moved);
+      var o = d && d.outcome, fu;
+      if (d && d.objection) fu = 'objection';
+      else if (!d || !o) fu = 'open';
+      else if (o === 'parked') fu = 'parked';
+      else if (o === 'edit' || o === 'outreach') fu = d.notified_on ? 'emailed' : 'email';
+      else if (o === 'outscope') fu = 'validity';
+      else fu = 'none';
+      var rec = o === 'edit' && d.answers ? acronyms(d.answers.populations).join(' + ') : '';
+      return { k: k, q: q, d: d || null, o: o || '', fu: fu, rec: rec, moved: moved,
+        saved: d && d.saved_at ? String(d.saved_at).slice(0, 10) : '', who: d ? (S.names[d.reviewer] || d.reviewer || '') : '',
+        text: d ? [d.note, d.rationale].filter(Boolean).join(' · ') : '' };
+    });
+  }
+  function renderAll() {
+    var rows = decisionRows(), c = {};
+    rows.forEach(function (r) { c[r.fu] = (c[r.fu] || 0) + 1; });
+    var fuSel = $('allFu'), outSel = $('allOut');
+    if (fuSel.options.length < 2) {
+      Object.keys(FU).forEach(function (f) { var o = document.createElement('option'); o.value = f; o.textContent = FU[f][0]; fuSel.appendChild(o); });
+      Object.keys(OUT).forEach(function (f) { var o = document.createElement('option'); o.value = f; o.textContent = OUT[f].label; outSel.appendChild(o); });
+    }
+    $('allchips').innerHTML = Object.keys(FU).filter(function (f) { return c[f]; }).map(function (f) {
+      return '<button type="button" class="allchip fu-' + f + (S.allFu === f ? ' on' : '') + '" data-allfu="' + f + '"><b>' + c[f] + '</b> ' + esc(FU[f][0]) + '</button>';
+    }).join('');
+    var q = (S.allQ || '').toLowerCase();
+    var list = rows.filter(function (r) {
+      return (!S.allFu || r.fu === S.allFu) && (!S.allOut || r.o === S.allOut) &&
+        (!q || [r.q.country, r.q.organisation, r.q.title, r.text, r.who].join(' ').toLowerCase().indexOf(q) >= 0);
+    }).sort(function (a, b) { return FU[a.fu][1] - FU[b.fu][1] || (b.saved || '').localeCompare(a.saved || '') || (a.q.organisation || '').localeCompare(b.q.organisation || ''); });
+    S.allList = list;
+    $('alltbl').innerHTML = list.length ? '<table class="alltable"><thead><tr><th>Follow-up</th><th>Country · organisation</th><th>Example</th><th>They said</th><th>Decision</th><th>Record</th><th>Score</th><th>Saved</th><th>Note</th></tr></thead><tbody>' +
+      list.map(function (r) {
+        var fu = FU[r.fu][0] + (r.fu === 'emailed' ? ' ' + esc(r.d.notified_on) : '');
+        return '<tr><td><span class="fu fu-' + r.fu + '">' + fu + '</span></td>' +
+          '<td>' + esc(r.q.country || 'Regional / global') + '<div class="sub">' + esc(r.q.organisation) + '</div></td>' +
+          '<td><button type="button" class="linkbtn" data-k="' + esc(r.k) + '" title="' + esc(r.q.title) + ' · open it in the review">' + esc(String(r.q.title || '').length > 120 ? String(r.q.title).slice(0, 117).replace(/\s+\S*$/, '') + '…' : r.q.title) + '</button>' + (r.moved ? '<div class="sub">Decision saved under an earlier submission of this example</div>' : '') + '</td>' +
+          '<td>' + esc(ANS[r.q.answer] || r.q.answer || '') + '</td>' +
+          '<td>' + (r.o ? pill(r.o) : '<span class="pill open">No decision</span>') + '</td>' +
+          '<td>' + esc(r.rec) + '</td><td>' + (r.d && r.d.score != null && r.o ? esc(r.d.score) : '') + '</td>' +
+          '<td>' + esc(r.saved) + (r.who ? '<div class="sub">' + esc(r.who) + '</div>' : '') + '</td>' +
+          '<td class="allnote">' + esc(r.text) + '</td></tr>';
+      }).join('') + '</tbody></table><p class="hint">' + list.length + ' of ' + rows.length + ' examples in the review. Decisions come from the Kobo review form, read every 30 minutes.</p>'
+      : '<div class="empty"><b>Nothing matches.</b><span>Change the filters or the search.</span></div>';
+  }
+  function allCsv() {
+    var cell = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var head = ['follow_up', 'country', 'organisation', 'title', 'they_said', 'decision', 'record', 'score', 'notified_on', 'saved_on', 'reviewer', 'note', 'response_id'];
+    var lines = [head.join(',')].concat((S.allList || []).map(function (r) {
+      return [FU[r.fu][0], r.q.country, r.q.organisation, r.q.title, ANS[r.q.answer] || r.q.answer, r.o ? OUT[r.o].label : 'No decision', r.rec,
+        r.d && r.o ? r.d.score : '', r.d ? r.d.notified_on : '', r.saved, r.who, r.text, r.q.response_id].map(cell).join(',');
+    }));
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' }));
+    a.download = 'gain2026_review_decisions_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.id === 'allFu') { S.allFu = e.target.value; renderAll(); }
+    if (e.target.id === 'allOut') { S.allOut = e.target.value; renderAll(); }
+  });
+  document.addEventListener('input', function (e) { if (e.target.id === 'allQ') { S.allQ = e.target.value; renderAll(); } });
+
   // ---------- events ----------
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.view) { S.view = b.dataset.view; document.querySelectorAll('[role=tab]').forEach(function (t) { t.setAttribute('aria-selected', t === b); }); render(); return; }
+    if (b.dataset.allfu) { S.allFu = S.allFu === b.dataset.allfu ? '' : b.dataset.allfu; $('allFu').value = S.allFu; renderAll(); return; }
+    if (b.id === 'allCsv') { allCsv(); return; }
+    if (b.dataset.k && S.view === 'all') { S.view = 'queue'; document.querySelectorAll('[role=tab]').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.view === 'queue'); }); render(); select(b.dataset.k, { scroll: true }); return; }
     if (b.dataset.k) { select(b.dataset.k, { scroll: true }); return; }
     if (b.dataset.peer) { S.peerTag = b.dataset.peer; S.peerAll = false; renderDetail(); return; }
     if (b.id === 'peerAll') { S.peerAll = !S.peerAll; renderDetail(); return; }

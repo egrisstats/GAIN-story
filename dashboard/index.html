@@ -475,7 +475,7 @@ footer a { color: var(--ink-2); }
     </div>
     <div class="rfoot">
       <button class="btn" type="button" id="alignShow">Show them in Latest examples</button>
-<button class="btn" type="button" id="alignOpen" title="Review the No and Don’t know answers: one example at a time, with email drafts and the report. No sign-in.">Review these answers →</button>
+<button class="btn" type="button" id="alignOpen" title="Review the No and Don’t know answers: one example at a time, with email drafts and the report. No sign-in.">Review these answers →</button><button class="btn" type="button" id="alignAll" title="Every decision of the review in one list: what was decided, and what is still to follow up (emails to send, validity checks, decisions still to make)">All decisions →</button>
       <span>No sign-in needed. Descriptions show only after you open the Secretariat’s evidence file.</span>
     </div>
     
@@ -1655,6 +1655,11 @@ footer a { color: var(--ink-2); }
     if (show) fr.focus(); else { loadAlign && loadAlign(); }
   }
   document.querySelectorAll('#alignOpen, #reviewTop').forEach(function (b) { b.addEventListener('click', function () { openReview(true); }); });
+  document.getElementById('alignAll').addEventListener('click', function () {
+    var fr = document.getElementById('reviewFrame');
+    fr.src = CONFIG.reviewPage.split('#')[0] + '#decisions';   // the review page opens on its list of all decisions
+    openReview(true);
+  });
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data === 'gain-review-close') openReview(false); });
   window.addEventListener('popstate', function () { openReview(location.hash === '#review'); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('reviewBox').hidden) openReview(false); });

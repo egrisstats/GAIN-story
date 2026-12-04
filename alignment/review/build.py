@@ -51,7 +51,7 @@ if public:
     page = page.replace("<!--PUBLIC-TOOLBAR-->", TOOLBAR)
     # the how-to lists are replaced by the slide deck (dashboard/review-guide.pptx); the diagram opens on request
     page, n_how = re.subn(r'\s*<details class="how".*?</details>\n', "\n", page, flags=re.S)
-    assert n_how == 4, n_how
+    assert n_how == 5, n_how   # queue, overview, emails, results, all decisions
     page = page.replace("</style>\n\n<header", ".tubep { display: none; } body.show-tube .tubep { display: block; }\n</style>\n\n<header", 1)
     page = page.replace("<title>GAIN Alignment Review</title>", "<title>GAIN 2026 alignment review</title>")
     page = page.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
